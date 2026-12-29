@@ -162,3 +162,24 @@ fn chained_deref() {
     wrap2.get_some_data();
     some_func(wrap2);
 }
+
+/// Fewer than 16 scopes: the free-slot search must stop at the end of the tree.
+#[test]
+fn reuse_discarded_scope_in_small_tree() {
+    let root = ServerRuntime::bench_root_scope();
+    let first = root.new_child();
+    let kept = root.new_child();
+    let kept_sig = signal!(kept, 1);
+
+    first.discard();
+    let reused = root.new_child();
+    let reused_sig = signal!(reused, 2);
+    let added = root.new_child();
+    let added_sig = signal!(added, 3);
+
+    assert_eq!(reused.sx, first.sx);
+    assert_eq!(
+        (kept_sig.get(), reused_sig.get(), added_sig.get()),
+        (1, 2, 3)
+    );
+}

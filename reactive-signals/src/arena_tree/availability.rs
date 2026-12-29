@@ -13,7 +13,11 @@ impl NodeSlotAvailability {
 
     #[inline]
     pub(crate) fn get_available<T>(&mut self, vec: &[Node<T>]) -> Option<NodeId> {
-        get_available(&mut self.0, |i| !(i == 0 || vec[i].is_used())).map(NodeId::from)
+        // a slot covers SLOT_SIZE ids, which can reach past the end of a small tree
+        get_available(&mut self.0, |i| {
+            i != 0 && vec.get(i).is_some_and(|node| !node.is_used())
+        })
+        .map(NodeId::from)
     }
 
     #[inline]
